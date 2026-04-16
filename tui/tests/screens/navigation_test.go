@@ -16,8 +16,8 @@ func TestHomeMenuRoutesToExpectedPages(t *testing.T) {
 	})
 
 	list := listFromScreen(t, home)
-	if list.GetItemCount() != 5 {
-		t.Fatalf("expected 5 home menu entries, got %d", list.GetItemCount())
+	if list.GetItemCount() != 4 {
+		t.Fatalf("expected 4 home menu entries, got %d", list.GetItemCount())
 	}
 
 	if main, _ := list.GetItemText(0); main != "Auth" {
@@ -32,17 +32,12 @@ func TestHomeMenuRoutesToExpectedPages(t *testing.T) {
 		t.Fatalf("expected third home item to be Account, got %q", main)
 	}
 
-	if main, _ := list.GetItemText(3); main != "Test" {
-		t.Fatalf("expected fourth home item to be Test, got %q", main)
-	}
-
 	list.GetItemSelectedFunc(0)()
 	list.GetItemSelectedFunc(1)()
 	list.GetItemSelectedFunc(2)()
-	list.GetItemSelectedFunc(3)()
-	list.GetItemSelectedFunc(4)() // Quit should not panic.
+	list.GetItemSelectedFunc(3)() // Quit should not panic.
 
-	expected := []string{"auth", "chatmenu", "account", "test"}
+	expected := []string{"auth", "chatmenu", "account"}
 	if len(routes) != len(expected) {
 		t.Fatalf("expected %d route events, got %d (%v)", len(expected), len(routes), routes)
 	}
@@ -116,7 +111,7 @@ func TestRegisterAndPasswordFormsExposeExpectedNavigation(t *testing.T) {
 	pressFormButton(t, passwordForm, 0) // Save
 	pressFormButton(t, passwordForm, 1) // Quit
 
-	expected := []string{"auth", "auth", "auth", "account"}
+	expected := []string{"auth", "auth", "account"}
 	if len(routes) != len(expected) {
 		t.Fatalf("expected %d route events, got %d (%v)", len(expected), len(routes), routes)
 	}
@@ -137,19 +132,21 @@ func TestContactsGroupsAndUsernameScreensRouteBack(t *testing.T) {
 	groupsList := listFromScreen(t, internalscreens.Groups(switchScreen))
 	usernameForm := formFromScreen(t, internalscreens.UsernameChange(switchScreen))
 
-	if contactsList.GetItemCount() != 1 {
-		t.Fatalf("expected 1 contacts entry, got %d", contactsList.GetItemCount())
+	if contactsList.GetItemCount() != 2 {
+		t.Fatalf("expected 2 contacts entries (login + back), got %d", contactsList.GetItemCount())
 	}
-	if groupsList.GetItemCount() != 1 {
-		t.Fatalf("expected 1 groups entry, got %d", groupsList.GetItemCount())
+	if groupsList.GetItemCount() != 2 {
+		t.Fatalf("expected 2 groups entries (login + back), got %d", groupsList.GetItemCount())
 	}
 
-	contactsList.GetItemSelectedFunc(0)() // Back to chat menu.
-	groupsList.GetItemSelectedFunc(0)()   // Back to chat menu.
-	pressFormButton(t, usernameForm, 0)   // Save
-	pressFormButton(t, usernameForm, 1)   // Quit
+	contactsList.GetItemSelectedFunc(0)() // Login route.
+	contactsList.GetItemSelectedFunc(1)() // Back to chat menu.
+	groupsList.GetItemSelectedFunc(0)()   // Login route.
+	groupsList.GetItemSelectedFunc(1)()   // Back to chat menu.
+	pressFormButton(t, usernameForm, 0)   // Save.
+	pressFormButton(t, usernameForm, 1)   // Quit.
 
-	expected := []string{"chatmenu", "chatmenu", "account", "account"}
+	expected := []string{"auth", "chatmenu", "auth", "chatmenu", "account", "account"}
 	if len(routes) != len(expected) {
 		t.Fatalf("expected %d route events, got %d (%v)", len(expected), len(routes), routes)
 	}
@@ -167,7 +164,7 @@ func TestPagesRegisterAllExpectedScreens(t *testing.T) {
 	expectedPages := []string{
 		"home", "auth", "login", "register",
 		"chatmenu", "contacts", "groups",
-		"account", "username", "password", "conversation", "test",
+		"account", "username", "password", "conversation",
 	}
 	for _, page := range expectedPages {
 		if !pages.HasPage(page) {

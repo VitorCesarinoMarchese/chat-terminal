@@ -38,7 +38,6 @@ func NewPages(app *tview.Application) *tview.Pages {
 	pages.AddPage("account", AccountMenu(switchScreens), true, false)
 	pages.AddPage("username", UsernameChange(switchScreens), true, false)
 	pages.AddPage("password", PaswordChange(switchScreens), true, false)
-	pages.AddPage("test", Test(app), true, false)
 
 	return pages
 }

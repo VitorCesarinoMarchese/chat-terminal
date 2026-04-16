@@ -47,7 +47,7 @@ func TestWorkflowHomeAuthLoginToChatMenu(t *testing.T) {
 	}
 
 	loginForm := formFromScreen(t, primitive)
-	setFormInput(t, loginForm, "Email", "workflow@example.com")
+	setFormInput(t, loginForm, "Username", "workflow@example.com")
 	setFormInput(t, loginForm, "Password", "workflow-password")
 	pressFormButton(t, loginForm, 0)
 
@@ -70,7 +70,7 @@ func TestWorkflowHomeAuthLoginToChatMenu(t *testing.T) {
 	}
 }
 
-func TestWorkflowLoginFailureReturnsToAuth(t *testing.T) {
+func TestWorkflowLoginFailureStaysOnLogin(t *testing.T) {
 	setupScreenTestDB(t, true)
 	useFakeAuthClient(t, &fakeAuthClient{
 		loginErr: errors.New("invalid credentials"),
@@ -91,12 +91,12 @@ func TestWorkflowLoginFailureReturnsToAuth(t *testing.T) {
 	}
 
 	loginForm := formFromScreen(t, primitive)
-	setFormInput(t, loginForm, "Email", "no-db@example.com")
+	setFormInput(t, loginForm, "Username", "no-db@example.com")
 	setFormInput(t, loginForm, "Password", "token")
 	pressFormButton(t, loginForm, 0)
 
 	front, _ = pages.GetFrontPage()
-	if front != "auth" {
-		t.Fatalf("expected auth page after failed workflow login, got %q", front)
+	if front != "login" {
+		t.Fatalf("expected login page after failed workflow login, got %q", front)
 	}
 }

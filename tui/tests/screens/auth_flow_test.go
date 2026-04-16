@@ -2,6 +2,7 @@ package screens_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	internaldb "github.com/VitorCesarinoMarchese/chat-terminal/internal/db"
@@ -30,7 +31,7 @@ func TestLoginSuccessPersistsUserAndRoutesToChatMenu(t *testing.T) {
 	})
 
 	form := formFromScreen(t, login)
-	setFormInput(t, form, "Email", "alice@example.com")
+	setFormInput(t, form, "Username", "alice@example.com")
 	setFormInput(t, form, "Password", "password")
 	pressFormButton(t, form, 0)
 
@@ -56,7 +57,7 @@ func TestLoginSuccessPersistsUserAndRoutesToChatMenu(t *testing.T) {
 	}
 }
 
-func TestLoginRoutesToAuthWhenAPIReturnsError(t *testing.T) {
+func TestLoginShowsErrorAndStaysOnScreenWhenAPIReturnsError(t *testing.T) {
 	setupScreenTestDB(t, true)
 	fake := &fakeAuthClient{
 		loginErr: errors.New("unauthorized"),
@@ -70,19 +71,23 @@ func TestLoginRoutesToAuthWhenAPIReturnsError(t *testing.T) {
 	})
 
 	form := formFromScreen(t, login)
-	setFormInput(t, form, "Email", "any@example.com")
+	setFormInput(t, form, "Username", "any@example.com")
 	setFormInput(t, form, "Password", "any-password")
 	pressFormButton(t, form, 0)
 
-	if route != "auth" {
-		t.Fatalf("expected login to route to auth on api error, got %q", route)
+	if route != "" {
+		t.Fatalf("expected login to stay on same screen on api error, got route %q", route)
 	}
 	if fake.loginCalls != 1 {
 		t.Fatalf("expected exactly one login API call, got %d", fake.loginCalls)
 	}
+	status := strings.TrimSpace(formTextViewByLabel(t, form, "Status").GetText(false))
+	if status == "" {
+		t.Fatalf("expected visible status message on login API error")
+	}
 }
 
-func TestLoginRoutesToAuthWhenPersistenceFails(t *testing.T) {
+func TestLoginShowsErrorAndStaysOnScreenWhenPersistenceFails(t *testing.T) {
 	setupScreenTestDB(t, false)
 	fake := &fakeAuthClient{
 		loginResult: internalservices.AuthSession{
@@ -101,16 +106,20 @@ func TestLoginRoutesToAuthWhenPersistenceFails(t *testing.T) {
 	})
 
 	form := formFromScreen(t, login)
-	setFormInput(t, form, "Email", "missing-table@example.com")
+	setFormInput(t, form, "Username", "missing-table@example.com")
 	setFormInput(t, form, "Password", "token")
 	pressFormButton(t, form, 0)
 
-	if route != "auth" {
-		t.Fatalf("expected login to route to auth when persistence fails, got %q", route)
+	if route != "" {
+		t.Fatalf("expected login to stay on same screen when persistence fails, got route %q", route)
+	}
+	status := strings.TrimSpace(formTextViewByLabel(t, form, "Status").GetText(false))
+	if status == "" {
+		t.Fatalf("expected visible status message when persistence fails")
 	}
 }
 
-func TestLoginEdgeCaseEmptyCredentialsRoutesToAuth(t *testing.T) {
+func TestLoginEdgeCaseEmptyCredentialsShowsValidationAndSkipsAPICall(t *testing.T) {
 	setupScreenTestDB(t, true)
 	fake := &fakeAuthClient{
 		loginErr: errors.New("invalid payload"),
@@ -126,11 +135,15 @@ func TestLoginEdgeCaseEmptyCredentialsRoutesToAuth(t *testing.T) {
 	form := formFromScreen(t, login)
 	pressFormButton(t, form, 0)
 
-	if route != "auth" {
-		t.Fatalf("expected empty credential login edge path to route auth, got %q", route)
+	if route != "" {
+		t.Fatalf("expected empty credential login edge path to stay on screen, got route %q", route)
 	}
-	if fake.loginCalls != 1 {
-		t.Fatalf("expected one login call in edge path, got %d", fake.loginCalls)
+	if fake.loginCalls != 0 {
+		t.Fatalf("expected zero login calls in empty credential edge path, got %d", fake.loginCalls)
+	}
+	status := strings.TrimSpace(formTextViewByLabel(t, form, "Status").GetText(false))
+	if status == "" {
+		t.Fatalf("expected visible status message for empty credentials")
 	}
 }
 
@@ -151,7 +164,7 @@ func TestRegisterSuccessPersistsUserAndRoutesToChatMenu(t *testing.T) {
 		route = name
 	})
 	form := formFromScreen(t, register)
-	setFormInput(t, form, "Email", "register@example.com")
+	setFormInput(t, form, "Username", "register@example.com")
 	setFormInput(t, form, "Password", "password")
 	setFormInput(t, form, "Confirm password", "password")
 	pressFormButton(t, form, 0)
@@ -176,7 +189,7 @@ func TestRegisterSuccessPersistsUserAndRoutesToChatMenu(t *testing.T) {
 	}
 }
 
-func TestRegisterErrorRoutesToAuth(t *testing.T) {
+func TestRegisterErrorShowsStatusAndStaysOnScreen(t *testing.T) {
 	setupScreenTestDB(t, true)
 	fake := &fakeAuthClient{
 		registerErr: errors.New("username already in use"),
@@ -188,17 +201,21 @@ func TestRegisterErrorRoutesToAuth(t *testing.T) {
 		route = name
 	})
 	form := formFromScreen(t, register)
-	setFormInput(t, form, "Email", "dup@example.com")
+	setFormInput(t, form, "Username", "dup@example.com")
 	setFormInput(t, form, "Password", "password")
 	setFormInput(t, form, "Confirm password", "password")
 	pressFormButton(t, form, 0)
 
-	if route != "auth" {
-		t.Fatalf("expected register failure to route auth, got %q", route)
+	if route != "" {
+		t.Fatalf("expected register failure to stay on screen, got route %q", route)
+	}
+	status := strings.TrimSpace(formTextViewByLabel(t, form, "Status").GetText(false))
+	if status == "" {
+		t.Fatalf("expected visible status message on register error")
 	}
 }
 
-func TestRegisterEdgeCaseMismatchedPasswordsRoutesToAuthWithoutAPICall(t *testing.T) {
+func TestRegisterEdgeCaseMismatchedPasswordsShowsValidationWithoutAPICall(t *testing.T) {
 	setupScreenTestDB(t, true)
 	fake := &fakeAuthClient{}
 	useFakeAuthClient(t, fake)
@@ -208,15 +225,19 @@ func TestRegisterEdgeCaseMismatchedPasswordsRoutesToAuthWithoutAPICall(t *testin
 		route = name
 	})
 	form := formFromScreen(t, register)
-	setFormInput(t, form, "Email", "edge@example.com")
+	setFormInput(t, form, "Username", "edge@example.com")
 	setFormInput(t, form, "Password", "password")
 	setFormInput(t, form, "Confirm password", "different")
 	pressFormButton(t, form, 0)
 
-	if route != "auth" {
-		t.Fatalf("expected mismatched-password edge path to route auth, got %q", route)
+	if route != "" {
+		t.Fatalf("expected mismatched-password edge path to stay on screen, got route %q", route)
 	}
 	if fake.registerCalls != 0 {
 		t.Fatalf("expected no register API calls for mismatched passwords, got %d", fake.registerCalls)
+	}
+	status := strings.TrimSpace(formTextViewByLabel(t, form, "Status").GetText(false))
+	if status == "" {
+		t.Fatalf("expected visible status message for mismatched passwords")
 	}
 }

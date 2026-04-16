@@ -18,9 +18,6 @@ func Home(app *tview.Application, switchScreen func(name string)) tview.Primitiv
 		{Title: "Account", Desc: "Manage profile settings", Shortcut: 'm', F: func() {
 			switchScreen("account")
 		}},
-		{Title: "Test", Desc: "Press to test", Shortcut: 't', F: func() {
-			switchScreen("test")
-		}},
 		{Title: "Quit", Desc: "Press to exit", Shortcut: 'q', F: func() {
 			app.Stop()
 		}},

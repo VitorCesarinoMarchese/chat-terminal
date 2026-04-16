@@ -1,12 +1,9 @@
 package screens
 
 import (
-	"errors"
-
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/db"
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/models"
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/services"
-	"gorm.io/gorm"
 )
 
 var authClient services.AuthClient = services.NewHTTPAuthClient()
@@ -31,12 +28,12 @@ func persistAuthSession(session services.AuthSession) error {
 	}
 
 	var existing models.User
-	result := dbu.Where("username = ?", session.Username).First(&existing)
-	if result.Error != nil && !errors.Is(result.Error, gorm.ErrRecordNotFound) {
+	result := dbu.Where("username = ?", session.Username).Limit(1).Find(&existing)
+	if result.Error != nil {
 		return result.Error
 	}
 
-	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+	if result.RowsAffected == 0 {
 		user := models.User{
 			Username:   session.Username,
 			Jwt:        session.AccessToken,
@@ -49,4 +46,3 @@ func persistAuthSession(session services.AuthSession) error {
 	existing.JwtRefresh = session.RefreshToken
 	return dbu.Save(&existing).Error
 }
-

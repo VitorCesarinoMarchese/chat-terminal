@@ -1,14 +1,12 @@
 package screens
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/db"
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/models"
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/services"
-	"gorm.io/gorm"
 )
 
 type persistedSession struct {
@@ -50,12 +48,12 @@ func currentSession() (persistedSession, error) {
 	}
 
 	var user models.User
-	result := dbu.Order("updated_at DESC").First(&user)
-	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return persistedSession{}, fmt.Errorf("session not found")
-	}
+	result := dbu.Order("updated_at DESC").Limit(1).Find(&user)
 	if result.Error != nil {
 		return persistedSession{}, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return persistedSession{}, fmt.Errorf("session not found")
 	}
 
 	if strings.TrimSpace(user.Username) == "" || strings.TrimSpace(user.Jwt) == "" {
@@ -103,7 +101,7 @@ func closeActiveConversation() {
 func openDirectConversation(friendUsername string, switchScreen func(name string)) {
 	session, err := currentSession()
 	if err != nil {
-		switchScreen("chatmenu")
+		switchScreen("auth")
 		return
 	}
 
@@ -119,7 +117,7 @@ func openDirectConversation(friendUsername string, switchScreen func(name string
 func openGroupConversation(chat services.Chat, switchScreen func(name string)) {
 	session, err := currentSession()
 	if err != nil {
-		switchScreen("chatmenu")
+		switchScreen("auth")
 		return
 	}
 

@@ -238,6 +238,22 @@ func setFormInput(t *testing.T, form *tview.Form, label, value string) {
 	input.SetText(value)
 }
 
+func formTextViewByLabel(t *testing.T, form *tview.Form, label string) *tview.TextView {
+	t.Helper()
+
+	item := form.GetFormItemByLabel(label)
+	if item == nil {
+		t.Fatalf("missing form text view with label %q", label)
+	}
+
+	view, ok := item.(*tview.TextView)
+	if !ok {
+		t.Fatalf("expected form item %q to be *tview.TextView, got %T", label, item)
+	}
+
+	return view
+}
+
 func pressFormButton(t *testing.T, form *tview.Form, index int) {
 	t.Helper()
 

@@ -135,6 +135,15 @@ Current TUI navigation flow:
 2. Chat Menu -> Contacts (friend-backed direct chats) or Groups (chat list)
 3. Select chat -> Conversation screen (WebSocket join + send message)
 
+### Run TUI tests
+
+```bash
+cd tui
+go test ./tests/...
+```
+
+If you run `go test ./...`, Go will also traverse non-test internal packages and print `[no test files]` for them. This is expected in this project because TUI tests are intentionally centralized under `tui/tests/**`.
+
 ## HTTP API Surface
 
 ### Auth
