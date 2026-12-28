@@ -1,29 +1,19 @@
-FROM node:20-alpine AS base
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
-
-FROM base AS dev
-ENV NODE_ENV=development
-COPY . .
-EXPOSE 8080 3030
-CMD ["npm", "run", "dev"]
-
-FROM base AS build
 COPY tsconfig.json ./
-COPY src ./src
 COPY prisma ./prisma
-RUN npx prisma generate --schema prisma/schema.postgres.prisma
-RUN npm run build
+COPY src ./src
+RUN npx prisma generate && npm run build
 
-FROM node:20-alpine AS prod
+FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY prisma ./prisma
-RUN npx prisma generate --schema prisma/schema.postgres.prisma
+RUN npx prisma generate
 COPY --from=build /app/dist ./dist
-EXPOSE 8080 3030
-CMD ["npm", "run", "start"]
-
+EXPOSE 8080
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node dist/index.js"]
