@@ -1,11 +1,12 @@
-import { Router } from "express";
-import { loginController, registerController, validateJWTController } from "../controllers/auth";
+import { Router } from "express"
+import { login, logout, refresh, register } from "../controllers/auth"
+import { requireAuth } from "../middleware/requireAuth"
 
+const router = Router()
 
-const router = Router();
-
-router.post("/register", registerController)
-router.post("/login", loginController)
-router.post("/jwt", validateJWTController)
+router.post("/register", register)
+router.post("/login", login)
+router.post("/refresh", refresh)
+router.post("/logout", requireAuth, logout)
 
 export default router

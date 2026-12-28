@@ -1,25 +1,26 @@
-import type { Response } from "express";
+import type { Response } from "express"
+import type { ZodType } from "zod"
 
-type ApiData = Record<string, unknown>;
+export class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+  }
+}
 
-export function sendSuccess<T extends ApiData>(
-  res: Response,
-  status: number,
-  message: string,
-  data: T
-) {
-  res.status(status).json({
-    success: true,
-    message,
-    data,
-    ...data,
-  });
+export function sendSuccess(res: Response, status: number, message: string, data: object = {}) {
+  res.status(status).json({ success: true, message, data })
 }
 
 export function sendError(res: Response, status: number, error: string) {
-  res.status(status).json({
-    success: false,
-    error,
-  });
+  res.status(status).json({ success: false, error })
 }
 
+export function parse<T>(schema: ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input ?? {})
+  if (!result.success) {
+    const issue = result.error.issues[0]
+    const field = issue?.path.join(".")
+    throw new HttpError(400, field ? `${field}: ${issue?.message}` : "Invalid request")
+  }
+  return result.data
+}
