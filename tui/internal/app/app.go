@@ -2,6 +2,8 @@ package app
 
 import (
 	"github.com/VitorCesarinoMarchese/chat-terminal/internal/screens"
+	"github.com/VitorCesarinoMarchese/chat-terminal/internal/services"
+	"github.com/VitorCesarinoMarchese/chat-terminal/internal/session"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -13,10 +15,11 @@ type App struct {
 func NewApp() *App {
 	applyTerminalGlobalTheme()
 	app := tview.NewApplication()
-	pages := screens.NewPages(app)
+	manager := session.NewManager(services.NewHTTPAuthClient())
+	manager.Resume()
+	ui := screens.NewUI(app, manager, services.NewHTTPChatClient())
 
-	app.SetRoot(pages, true)
-	app.SetFocus(pages)
+	app.SetRoot(ui.Pages, true)
 
 	return &App{tviewApp: app}
 }
