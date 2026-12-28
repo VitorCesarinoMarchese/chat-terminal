@@ -3,9 +3,11 @@ package db
 import (
 	"errors"
 	"os"
+	"path/filepath"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 var dbUtil *gorm.DB
@@ -28,10 +30,20 @@ func InitDB() *gorm.DB {
 		}
 	}
 
-	db, err := gorm.Open(sqlite.Open(resolveDBPath()), &gorm.Config{})
-	if err != nil {
-		panic("connection fail")
+	path := resolveDBPath()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		panic("cannot create the state directory: " + err.Error())
 	}
+
+	// GORM logs to the terminal by default, which would draw over the UI.
+	db, err := gorm.Open(sqlite.Open(path), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		panic("cannot open the local database: " + err.Error())
+	}
+	// The file holds session tokens.
+	_ = os.Chmod(path, 0o600)
 
 	dbUtil = db
 	return db
