@@ -3,41 +3,50 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id           Int          @id @default(autoincrement())
-  username     String       @unique
-  password     String
-  refreshToken String
-  createdAt    DateTime     @default(now())
-  messages     Message[]
-  Chat         Chat[]
-  member       Member[]
-  requester    Friendship[] @relation(name: "request")
-  receiver     Friendship[] @relation(name: "receive")
+  id               Int          @id @default(autoincrement())
+  username         String       @unique
+  password         String
+  // SHA-256 of the only valid refresh token. Null means logged out.
+  refreshTokenHash String?
+  createdAt        DateTime     @default(now())
+  messages         Message[]
+  createdChats     Chat[]
+  memberships      Member[]
+  sentRequests     Friendship[] @relation("requester")
+  receivedRequests Friendship[] @relation("receiver")
 }
 
-model Message {
-  id     Int      @id @default(autoincrement())
-  text   String
-  sentAt DateTime @default(now())
-  sentBy User     @relation(fields: [userId], references: [id])
-  userId Int
-  chat   Chat     @relation(fields: [chatId], references: [id])
-  chatId Int
+model Friendship {
+  id          Int              @id @default(autoincrement())
+  // "<lower user id>:<higher user id>", so a pair has one row whoever asked first.
+  pairKey     String           @unique
+  requester   User             @relation("requester", fields: [requesterId], references: [id])
+  requesterId Int
+  receiver    User             @relation("receiver", fields: [receiverId], references: [id])
+  receiverId  Int
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([requesterId])
+  @@index([receiverId])
 }
 
 model Chat {
-  id        Int       @id @default(autoincrement())
-  name      String
-  createdAt DateTime  @default(now())
-  createdBy User      @relation(fields: [userId], references: [id])
-  userId    Int
-  member    Member[]
-  messages  Message[]
+  id          Int       @id @default(autoincrement())
+  name        String
+  // Same format as Friendship.pairKey. Null for group chats, which are not unique.
+  directKey   String?   @unique
+  createdAt   DateTime  @default(now())
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdById Int
+  members     Member[]
+  messages    Message[]
 }
 
 model Member {
@@ -47,17 +56,22 @@ model Member {
   user   User @relation(fields: [userId], references: [id])
   userId Int
   role   Role @default(USER)
+
+  @@unique([chatId, userId])
+  @@index([userId])
 }
 
-model Friendship {
-  id          Int              @id @default(autoincrement())
-  requester   User             @relation(name: "request", fields: [requesterId], references: [id])
-  requesterId Int
-  receiver    User             @relation(name: "receive", fields: [receiverId], references: [id])
-  receiverId  Int
-  status      FriendshipStatus @default(PENDING)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+model Message {
+  id       Int      @id @default(autoincrement())
+  text     String
+  sentAt   DateTime @default(now())
+  sender   User     @relation(fields: [senderId], references: [id])
+  senderId Int
+  chat     Chat     @relation(fields: [chatId], references: [id])
+  chatId   Int
+
+  // Serves history pages: WHERE chatId = ? AND id < ? ORDER BY id DESC.
+  @@index([chatId, id])
 }
 
 enum FriendshipStatus {
