@@ -62,4 +62,3 @@ func TestCloseDBClearsGlobalConnection(t *testing.T) {
 		t.Fatalf("expected GetDB() to fail after CloseDB()")
 	}
 }
-
