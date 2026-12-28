@@ -1,7 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "@prisma/client"
 
-const db = new PrismaClient({
-  log: ['query', 'info', 'warn', 'error'],
-})
+// Errors are thrown to the caller, which decides what is worth logging.
+const db = new PrismaClient({ log: ["warn"] })
 
 export default db

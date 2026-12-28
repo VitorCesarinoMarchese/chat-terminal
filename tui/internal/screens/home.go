@@ -1,33 +1,11 @@
 package screens
 
-import (
-	"github.com/VitorCesarinoMarchese/chat-terminal/internal/types"
-	"github.com/VitorCesarinoMarchese/chat-terminal/internal/widgets"
-	"github.com/gdamore/tcell/v2"
-	"github.com/rivo/tview"
-)
+import "github.com/VitorCesarinoMarchese/chat-terminal/internal/types"
 
-func Home(app *tview.Application, switchScreen func(name string)) tview.Primitive {
-	items := []types.MenuItem{
-		{Title: "Auth", Desc: "Login/Register", Shortcut: 'a', F: func() {
-			switchScreen("auth")
-		}},
-		{Title: "Chat", Desc: "Chat with friends", Shortcut: 'c', F: func() {
-			switchScreen("chatmenu")
-		}},
-		{Title: "Account", Desc: "Manage profile settings", Shortcut: 'm', F: func() {
-			switchScreen("account")
-		}},
-		{Title: "Test", Desc: "Press to test", Shortcut: 't', F: func() {
-			switchScreen("test")
-		}},
-		{Title: "Quit", Desc: "Press to exit", Shortcut: 'q', F: func() {
-			app.Stop()
-		}},
-	}
-	list := widgets.Menu(items)
-	frame := tview.NewFrame(list).
-		SetBorders(2, 2, 2, 2, 4, 4).
-		AddText("TUI-Chat", true, tview.AlignCenter, tcell.ColorGreen)
-	return frame
+func (ui *UI) Home() {
+	ui.show("home", menuScreen("TUI-Chat", []types.MenuItem{
+		{Title: "Login", Desc: "If you already have an account", Shortcut: 'l', F: ui.Login},
+		{Title: "Register", Desc: "If you are new to TUI-Chat", Shortcut: 'r', F: ui.Register},
+		{Title: "Quit", Desc: "Press to exit", Shortcut: 'q', F: ui.App.Stop},
+	}))
 }

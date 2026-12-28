@@ -1,14 +1,13 @@
-import { mkdirSync } from "node:fs";
-import { getTestDbUrl, getTestTmpDirPath } from "./paths";
+// The suite empties this database, so it never falls back to DATABASE_URL.
+const url =
+  process.env.TEST_DATABASE_URL ??
+  "postgresql://postgres:postgres@localhost:5432/chat_terminal_test?schema=public"
 
-export function configureTestEnvironment() {
-  mkdirSync(getTestTmpDirPath(), { recursive: true });
-
-  process.env.NODE_ENV = "test";
-  process.env.JWT_SECRET = "jest-access-secret";
-  process.env.JWT_REFRESH_SECRET = "jest-refresh-secret";
-  process.env.REDIS_URL = "redis://localhost:6379";
-  process.env.DATABASE_URL = getTestDbUrl();
+if (!new URL(url).pathname.endsWith("_test")) {
+  throw new Error("TEST_DATABASE_URL must point to a database whose name ends in _test")
 }
 
-configureTestEnvironment();
+process.env.NODE_ENV = "test"
+process.env.DATABASE_URL = url
+process.env.JWT_SECRET = "jest-access-secret"
+process.env.JWT_REFRESH_SECRET = "jest-refresh-secret"

@@ -61,4 +61,3 @@ func TestMenuHandlesEmptyAndNilCallbacks(t *testing.T) {
 		t.Fatalf("expected nil selected callback when menu callback is nil")
 	}
 }
-

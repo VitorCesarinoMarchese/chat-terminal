@@ -1,13 +1,14 @@
-import { Router } from "express";
-import { seeFriendRequestController, acceptFriendRequestController, rejectFriendRequestController, sendFriendInvitationController, seeFriendListsController } from "../controllers/friend";
+import { Router } from "express"
+import { acceptRequest, listFriends, listRequests, rejectRequest, sendRequest } from "../controllers/friend"
+import { requireAuth } from "../middleware/requireAuth"
 
+const router = Router()
 
-const router = Router();
-
-router.post("/send", sendFriendInvitationController)
-router.post("/accept", acceptFriendRequestController)
-router.post("/reject", rejectFriendRequestController)
-router.get("/requests", seeFriendRequestController)
-router.get("/list", seeFriendListsController)
+router.use(requireAuth)
+router.post("/send", sendRequest)
+router.post("/accept", acceptRequest)
+router.post("/reject", rejectRequest)
+router.get("/requests", listRequests)
+router.get("/list", listFriends)
 
 export default router
