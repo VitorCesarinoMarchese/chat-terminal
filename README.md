@@ -7,6 +7,19 @@ Chat Terminal is a terminal-first messaging project with two parts:
 
 It is designed as a portfolio-ready full-stack system that combines API design, persistent data modeling, and WebSocket communication.
 
+## Status
+
+Work in progress. The backend API works, but the terminal client does not cover the full chat flow yet.
+
+What's missing:
+
+- Showing incoming messages in the TUI
+- Message history, in both the API and the TUI
+- Sending and accepting friend requests from the TUI
+- Reconnecting after a dropped connection
+- Stricter identity checks on WebSocket messages
+- CI and an end-to-end test
+
 ## Core Capabilities
 
 - Account registration and login with JWT access and refresh tokens
