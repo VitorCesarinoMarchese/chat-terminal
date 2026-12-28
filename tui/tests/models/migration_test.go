@@ -63,4 +63,3 @@ func TestInitMigrationsSupportsPersistingMockUserData(t *testing.T) {
 		t.Fatalf("expected exactly one mock user row, got %d", count)
 	}
 }
-
